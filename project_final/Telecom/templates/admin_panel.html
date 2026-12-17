@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Admin Control Panel</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+margin:0;
+font-family:'Poppins', sans-serif;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+min-height:100vh;
+}
+
+.container{
+width:92%;
+max-width:1200px;
+margin:30px auto;
+}
+
+.topbar{
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+gap:10px;
+}
+
+.topbar h2{margin:0;}
+
+.nav a{
+display:inline-block;
+margin-left:8px;
+padding:8px 14px;
+border-radius:10px;
+background:rgba(255,255,255,0.1);
+color:white;
+text-decoration:none;
+font-size:14px;
+}
+
+.nav a.logout{background:#ff4d4d;}
+
+.flash{
+margin-top:15px;
+padding:10px 15px;
+border-radius:10px;
+background:rgba(0,229,255,0.15);
+border:1px solid #00e5ff;
+}
+
+.stats{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:15px;
+margin-top:20px;
+}
+
+.stat{
+background:rgba(255,255,255,0.07);
+border-radius:15px;
+padding:18px;
+text-align:center;
+}
+
+.stat b{
+display:block;
+font-size:30px;
+color:#00e5ff;
+}
+
+.stat span{font-size:13px;color:#ccc;}
+
+.card{
+background:rgba(255,255,255,0.06);
+border-radius:20px;
+padding:20px;
+margin-top:20px;
+overflow-x:auto;
+}
+
+.card h3{margin-top:0;}
+
+.row2{
+display:grid;
+grid-template-columns:2fr 1fr;
+gap:20px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+font-size:14px;
+}
+
+th,td{
+padding:9px;
+border-bottom:1px solid #3d555f;
+text-align:center;
+}
+
+th{color:#00c6ff;}
+
+.badge{
+padding:3px 10px;
+border-radius:20px;
+font-size:12px;
+}
+
+.admin{background:#ff4d4d55;}
+.user{background:#00e5ff33;}
+
+.dot{
+display:inline-block;
+width:9px;height:9px;
+border-radius:50%;
+background:#2ecc71;
+margin-right:6px;
+}
+
+form{display:inline;}
+
+button{
+border:none;
+border-radius:8px;
+padding:6px 10px;
+color:white;
+cursor:pointer;
+font-size:12px;
+background:linear-gradient(90deg,#00c6ff,#0072ff);
+}
+
+button.red{background:#ff4d4d;}
+button.grey{background:#6b7c85;}
+
+input.pw{
+width:90px;
+padding:5px;
+border-radius:8px;
+border:none;
+background:#23282b;
+color:white;
+font-size:12px;
+}
+
+.empty{color:#aaa;padding:10px;}
+
+@media(max-width:800px){
+.stats{grid-template-columns:1fr 1fr;}
+.row2{grid-template-columns:1fr;}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="topbar">
+<h2>🛡️ Admin Control Panel</h2>
+<div class="nav">
+<span style="font-size:14px;color:#ccc;">Logged in as {{me}}</span>
+<a href="/admin">User List</a>
+<a href="/" >Predictor</a>
+<a class="logout" href="/logout">Logout</a>
+</div>
+</div>
+
+{% with messages = get_flashed_messages() %}
+{% for m in messages %}
+<div class="flash">{{m}}</div>
+{% endfor %}
+{% endwith %}
+
+<div class="stats">
+<div class="stat"><b>{{stats.users}}</b><span>Total Users</span></div>
+<div class="stat"><b>{{stats.admins}}</b><span>Admins</span></div>
+<div class="stat"><b>{{stats.online}}</b><span>Online Now</span></div>
+<div class="stat"><b>{{stats.predictions}}</b><span>Predictions Made</span></div>
+</div>
+
+<!-- ONLINE MEMBERS -->
+<div class="card">
+<h3><span class="dot"></span>Logged-in Members (active in last 15 min)</h3>
+{% if online %}
+<table>
+<tr><th>Username</th><th>Role</th><th>Logged in at</th><th>Last active</th><th>Action</th></tr>
+{% for o in online %}
+<tr>
+<td>{{o[1]}}</td>
+<td><span class="badge {{o[2]}}">{{o[2]}}</span></td>
+<td>{{o[3]}}</td>
+<td>{{o[4]}}</td>
+<td>
+{% if o[1] != me %}
+<form method="POST" action="/admin/force-logout/{{o[0]}}">
+<button class="grey">Force logout</button>
+</form>
+{% else %}(you){% endif %}
+</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<div class="empty">Nobody is online right now.</div>
+{% endif %}
+</div>
+
+<!-- USER MANAGEMENT -->
+<div class="card">
+<h3>👥 User Management</h3>
+<table>
+<tr><th>ID</th><th>Username</th><th>Role</th><th>Predictions</th><th>Last login</th><th>Operations</th></tr>
+{% for u in users %}
+<tr>
+<td>{{u[0]}}</td>
+<td>{{u[1]}}</td>
+<td><span class="badge {{u[2]}}">{{u[2]}}</span></td>
+<td>{{u[3]}}</td>
+<td>{{u[4] or '—'}}</td>
+<td>
+{% if u[1] != me %}
+<form method="POST" action="/admin/role/{{u[0]}}">
+<button>{% if u[2]=='admin' %}Make User{% else %}Make Admin{% endif %}</button>
+</form>
+{% endif %}
+
+<form method="POST" action="/admin/reset/{{u[0]}}">
+<input class="pw" name="password" placeholder="new password">
+<button class="grey">Reset</button>
+</form>
+
+<form method="POST" action="/admin/clear-history/{{u[0]}}"
+onsubmit="return confirm('Clear all predictions of {{u[1]}}?')">
+<button class="grey">Clear history</button>
+</form>
+
+{% if u[1] != me %}
+<form method="POST" action="/admin/remove/{{u[0]}}"
+onsubmit="return confirm('Delete user {{u[1]}}?')">
+<button class="red">Delete</button>
+</form>
+{% endif %}
+</td>
+</tr>
+{% endfor %}
+</table>
+</div>
+
+<div class="row2">
+
+<!-- RECENT PREDICTIONS -->
+<div class="card">
+<h3>📊 Recent Predictions (all users)</h3>
+{% if predictions %}
+<table>
+<tr><th>User</th><th>Tenure</th><th>Monthly</th><th>Result</th><th>Probability</th></tr>
+{% for p in predictions %}
+<tr>
+<td>{{p[0]}}</td><td>{{p[1]}}</td><td>{{p[2]}}</td><td>{{p[3]}}</td><td>{{p[4]}}%</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<div class="empty">No predictions yet.</div>
+{% endif %}
+</div>
+
+<!-- CHART -->
+<div class="card">
+<h3>Churn vs No Churn</h3>
+<canvas id="predChart"></canvas>
+</div>
+
+</div>
+
+<!-- LOGIN LOG -->
+<div class="card">
+<h3>🕒 Login Activity</h3>
+{% if log %}
+<table>
+<tr><th>User</th><th>Login time</th><th>Logout time</th></tr>
+{% for l in log %}
+<tr>
+<td>{{l[0]}}</td><td>{{l[1]}}</td><td>{{l[2] or 'still active / timed out'}}</td>
+</tr>
+{% endfor %}
+</table>
+{% else %}
+<div class="empty">No login activity recorded yet.</div>
+{% endif %}
+</div>
+
+</div>
+
+<script>
+const churn={{churn|tojson}};
+const safe={{safe|tojson}};
+if(typeof Chart!=="undefined"){
+new Chart(document.getElementById("predChart"),{
+type:"doughnut",
+data:{
+labels:["Churn","No Churn"],
+datasets:[{data:[churn,safe],backgroundColor:["#ff4d4d","#00e5ff"]}]
+},
+options:{plugins:{legend:{labels:{color:"white"}}}}
+});
+}
+</script>
+
+</body>
+</html>
